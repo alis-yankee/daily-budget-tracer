@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>In-Ex Tractor</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="#overview"><img src="logo.svg" width="38" height="38" alt="">In-Ex Tractor</a>
+      <nav aria-label="Main">
+        <a href="#overview"><i data-icon="LayoutDashboard"></i>Overview</a>
+        <a href="#transactions"><i data-icon="ArrowLeftRight"></i>Transactions</a>
+        <a href="#investments"><i data-icon="ChartNoAxesCombined"></i>Investments</a>
+      </nav>
+      <button id="add" class="primary" disabled><i data-icon="Plus"></i>Add entry</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="toolbar">
+      <h1>Financial overview</h1>
+      <div class="controls">
+        <div id="range" class="segments" aria-label="Time period">
+          <button>Day</button><button>Month</button><button>Year</button>
+        </div>
+        <div class="date-nav">
+          <button id="prev" aria-label="Previous period"><i data-icon="ChevronLeft"></i></button>
+          <button id="pick"><i data-icon="CalendarDays"></i><span></span></button>
+          <button id="next" aria-label="Next period"><i data-icon="ChevronRight"></i></button>
+        </div>
+      </div>
+    </div>
+    <p role="alert" id="error" hidden></p>
+    <section aria-label="Summary" id="summary"></section>
+    <div id="visuals">
+      <section class="panel flow">
+        <div class="section-head">
+          <h2>Cash flow</h2>
+          <div id="series"></div>
+        </div>
+        <div id="bars"></div>
+      </section>
+      <section class="panel breakdown">
+        <div class="section-head">
+          <h2 id="break-title">Expense breakdown</h2>
+          <button id="break-filter" aria-label="Select breakdown" aria-haspopup="true"><i data-icon="Ellipsis"></i></button>
+          <div id="menu" hidden><button>Expense</button><button>Income</button><button>Investment</button></div>
+        </div>
+        <div id="pie"></div>
+      </section>
+    </div>
+    <aside id="insight"></aside>
+    <section class="panel history">
+      <div class="section-head">
+        <h2 id="list-title">Recent transactions</h2>
+        <a href="#transactions" id="all">View all <i data-icon="ArrowRight"></i></a>
+      </div>
+      <div id="filters" hidden>
+        <label class="search"><i data-icon="Search"></i><input id="search" type="search" placeholder="Search transactions" aria-label="Search transactions"></label>
+        <select id="kind" aria-label="Filter by type"></select>
+        <select id="categoryFilter" aria-label="Filter by category"></select>
+      </div>
+      <div id="rows"></div>
+    </section>
+    <footer><i data-icon="Database"></i><span id="storage">Opening ledger…</span></footer>
+  </main>
+  <dialog id="calendar">
+    <form id="choose">
+      <div class="section-head"><h2>Choose a period</h2><button type="button" data-close aria-label="Close"><i data-icon="X"></i></button></div>
+      <label>Selected date<input type="date" min="1900-01-01" max="9999-12-31" required id="datePick"></label>
+      <div class="actions"><button type="button" id="today">Today</button><button class="primary">Apply</button></div>
+    </form>
+  </dialog>
+  <dialog id="editor">
+    <form id="entry">
+      <div class="section-head"><h2>Add entry</h2><button type="button" data-close aria-label="Close"><i data-icon="X"></i></button></div>
+      <div class="segments" id="types">
+        <button type="button">Expense</button><button type="button">Income</button><button type="button">Investment</button>
+      </div>
+      <div class="pair">
+        <label>Amount (৳)<input id="amount" type="number" step="0.01" min="0.01" max="9999999999.99" placeholder="0.00" required></label>
+        <label>Date<input type="date" id="entryDate" required min="1900-01-01" max="9999-12-31"></label>
+      </div>
+      <label>Category<select id="category"></select></label>
+      <label id="cardLabel">Card transaction<select id="card"></select></label>
+      <label id="detailLabel">Subcategory<select id="detail"></select></label>
+      <label id="methodLabel">Payment method<select id="method"><option>Cash</option><option>Bank</option><option>Credit card</option><option>Mobile banking</option></select></label>
+      <small id="cardNote"></small>
+      <label><span>Description <span id="count">0 / 100</span></span><input id="description" maxlength="100" placeholder="Add a short note (optional)"></label>
+      <div id="duplicate" hidden></div>
+      <p role="alert" id="formError" hidden></p>
+      <div class="actions">
+        <button id="delete" type="button"><i data-icon="Trash2"></i>Delete</button>
+        <button type="button" data-close>Cancel</button><button class="primary" id="save">Save entry</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <div id="tooltip" hidden></div>
+</body>
+</html>

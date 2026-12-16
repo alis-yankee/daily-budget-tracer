@@ -1,0 +1,8 @@
+/data/
+/runtime/
+__pycache__/
+*.sqlite*
+*.db*
+*.bak
+.env
+.DS_Store

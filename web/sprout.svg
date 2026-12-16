@@ -1,0 +1,14 @@
+<svg viewBox="0 0 92 72" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="46" cy="63" rx="39" ry="4" fill="#c5e2ce"/>
+<g fill="#ffc457" stroke="#d99b32" stroke-width="1.2">
+<rect x="16" y="50" width="26" height="11" rx="4"/><ellipse cx="29" cy="50" rx="13" ry="4" fill="#ffde81"/>
+<rect x="19" y="43" width="26" height="11" rx="4"/><ellipse cx="32" cy="43" rx="13" ry="4" fill="#ffdf8b"/>
+<rect x="16" y="36" width="26" height="11" rx="4"/><ellipse cx="29" cy="36" rx="13" ry="4" fill="#ffe29a"/>
+<circle cx="51" cy="47" r="17"/><circle cx="53" cy="47" r="16" fill="#ffdc75"/><circle cx="53" cy="47" r="12" fill="#ffc754"/>
+</g>
+<path d="M49 40q4 0 4 6v6q0 4 5 1q4-3 1-6h-2m-10-2h12" fill="none" stroke="#ac701b" stroke-width="2.3" stroke-linecap="round"/>
+<path d="M50 30Q50 5 74 7Q71 27 50 26" fill="#288665"/>
+<path d="M49 28Q48 11 28 13Q32 28 49 28" fill="#78b870"/>
+<path d="M50 30Q52 20 65 13M50 30Q45 22 37 19" fill="none" stroke="#185d46" stroke-linecap="round" stroke-width="1.8"/>
+<path fill="#e5ac3c" d="M17 14l2 6 5 2-5 2-2 6-2-6-5-2 5-2zM77 30l1.6 5 4 1.6-4 1.6-1.6 5-1.6-5-4-1.6 4-1.6z"/>
+</svg>

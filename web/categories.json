@@ -1,0 +1,20 @@
+{
+  "Expense": {
+    "Food and Drinks": [],
+    "Clothing": [],
+    "Shopping": [],
+    "Local Transport": [],
+    "Travel Expense": [],
+    "Medical Expense": [],
+    "Parental Cost": ["Medicine", "Hospital", "Younger Brother", "Utility", "Misc"],
+    "Utility": ["Electricity", "Gas", "Water"],
+    "Entertainment": [],
+    "Learning": ["ChatGPT", "Gemini", "Courses", "BUET MS"],
+    "Housing": [],
+    "Personal Care": [],
+    "Others": []
+  },
+  "Income": {"Salary": [], "Business Profit": [], "Honoriums": [], "Misc": []},
+  "Investment": {"Share": [], "Land": [], "Business": [], "Others": []},
+  "Settlement": {"Card Payment": []}
+}
