@@ -10,7 +10,7 @@ from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
-from uuid import UUID
+from uuid import UUID, uuid4
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
@@ -66,12 +66,19 @@ def change(db, request):
         return False
     if request["action"] == "delete":
         db.execute("DELETE FROM entries WHERE id = ?", (request["id"],))
-    elif request["action"] == "save":
+    elif request["action"] == "create":
+        entry = request["entry"]
+        entry["id"] = str(uuid4())
+        validate(entry)
+        db.execute("INSERT INTO entries (id, body) VALUES (?, ?)",
+                   (entry["id"], json.dumps(entry)))
+    elif request["action"] == "update":
         entry = request["entry"]
         validate(entry)
-        db.execute("""INSERT INTO entries VALUES (?, ?)
-                      ON CONFLICT(id) DO UPDATE SET body = excluded.body""",
-                   (entry["id"], json.dumps(entry)))
+        updated = db.execute("UPDATE entries SET body = ? WHERE id = ?",
+                             (json.dumps(entry), entry["id"]))
+        if not updated.rowcount:
+            return False
     else:
         raise ValueError("Unknown action.")
     db.execute("UPDATE ledger SET revision = revision + 1")

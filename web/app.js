@@ -8,16 +8,42 @@ const types = ["Income", "Expense", "Investment", "Settlement"];
 const pad = number => String(number).padStart(2, "0");
 const isoDate = date => [date.getFullYear(), pad(date.getMonth()+1), pad(date.getDate())].join("-");
 const localDate = value => new Date(value + "T12:00:00");
-const format = (date, options) => date.toLocaleDateString("en-US", options);
+const reverseDate = value => value.split("-").reverse().join("-");
 const escapeText = value => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 let selected = isoDate(new Date());
 let range = "Month";
+let cashRange = "Month";
+let cashDate;
 let breakdown = "Expense";
 let ledger;
 let editing;
 let entryType;
 let timer;
 let saving = false;
+
+// Text fields keep a consistent date order across regional browser settings.
+// The native calendar and the ledger both use ISO dates.
+function setDate(input, value) {
+  input.value = reverseDate(value);
+  input.setCustomValidity("");
+  input.parentElement.querySelector("input[type=date]").value = value;
+}
+
+for (const field of $$(".date-field")) {
+  const input = field.querySelector("input[id]");
+  const calendar = field.querySelector("input[type=date]");
+  input.oninput = () => {
+    if (/^\d{8}$/.test(input.value)) {
+      input.value = input.value.replace(/^(\d{2})(\d{2})(\d{4})$/, "$1-$2-$3");
+    }
+    const iso = reverseDate(input.value);
+    const valid = /^\d{4}-\d{2}-\d{2}$/.test(iso) && iso >= calendar.min &&
+      iso <= calendar.max && isoDate(localDate(iso)) === iso;
+    input.setCustomValidity(valid ? "" : "Enter a valid date in DD-MM-YYYY format, from 1900 onwards.");
+    calendar.value = valid ? iso : "";
+  };
+  calendar.onchange = () => setDate(input, calendar.value);
+}
 
 function options(selector, items, value) {
   $(selector).replaceChildren(...items.map(text => new Option(text, text)));
@@ -59,7 +85,7 @@ function shift(delta) {
 }
 
 function getRows(value) {
-  const prefix = value.slice(0, {Year:4, Month:7, Day:10}[range]);
+  const prefix = value.slice(0, {"All time":0, Year:4, Month:7, Day:10}[range]);
   return ledger.entries.filter(item => item.date.startsWith(prefix))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -72,15 +98,18 @@ function render() {
   if (!ledger) return;
   const date = localDate(selected);
   const rows = getRows(selected);
-  const prior = getRows(shift(-1));
+  const prior = range === "All time" ? [] : getRows(shift(-1));
   const days = new Date(date.getFullYear(), date.getMonth()+1, 0).getDate();
   const investments = page() === "investments";
   const overview = page() === "overview";
   $("h1").textContent = {overview:"Financial overview", investments:"Investments", transactions:"Transactions"}[page()];
   for (const link of $$("nav a")) link.classList.toggle("active", link.hash === "#" + page());
+  $("#allTime").hidden = !investments;
+  $("#add span").textContent = investments ? "Add investment" : "Add entry";
   activate("#range", range);
-  $("#pick span").textContent = format(date, {year:"numeric", month:range === "Year" ? undefined : "long",
-    day:range === "Day" ? "numeric" : undefined});
+  $(".date-nav").hidden = range === "All time";
+  $("#pick span").textContent = range === "Day" ? reverseDate(selected) :
+    date.toLocaleDateString("en-GB", {year:"numeric", month:range === "Year" ? undefined : "long"});
   $("#prev").disabled = shift(-1) < "1900-01-01";
   $("#next").disabled = shift(1).length > 10;
   $("#visuals").hidden = page() === "transactions";
@@ -93,8 +122,9 @@ function render() {
     "Saved locally · data/ledger.sqlite3";
   $("#list-title").textContent = overview ? "Recent transactions" : investments ? "Investment history" : "All transactions";
   const scoped = items => investments ? ofType(items, "Investment") : items;
-  summary(scoped(rows), scoped(prior), range, days, investments);
-  bars(rows, range, days, date.getMonth(), investments);
+  const categories = investments ? Object.keys(ledger.categories.Investment) : null;
+  summary(scoped(rows), scoped(prior), range, days, categories);
+  bars(rows, range, days, date.getMonth(), categories);
   pie(rows, investments ? "Investment" : breakdown);
   showRows();
 }
@@ -117,7 +147,7 @@ function showRows() {
     const matches = category === "All categories" || item.category === category ||
       (category === cardPayment && item.method === "Credit card");
     return matches && (kind === "All types" || item.type === kind) &&
-      [item.description, item.category, item.detail, item.method, item.date, item.type]
+      [item.description, item.category, item.detail, item.method, item.date, reverseDate(item.date), item.type]
         .join(" ").toLowerCase().includes(query);
   });
   const list = rows.map(item => {
@@ -127,7 +157,7 @@ function showRows() {
     return `<button class="row" data-id="${item.id}">
       <span class="item"><span class="symbol ${type}">${icon(symbol)}</span><span>${item.category}
       <small>${escapeText(description) || detail || type}</small></span></span>
-      <span class="row-date">${format(localDate(date), {day:"numeric", month:"short",year:"numeric"})}</span>
+      <span class="row-date">${reverseDate(date)}</span>
       <span class="method">${[detail,method].filter(Boolean).join(" · ") || (type === "Settlement" ? "Excluded from expenses" : "—")}</span>
       <span class="badge ${type}">${type}</span><strong class="${type}">${sign}${money(amount)}</strong>
       ${icon("Pencil")}</button>`;
@@ -145,6 +175,13 @@ function filters() {
 
 function route() {
   if (!ledger) return;
+  if (page() === "investments") {
+    cashDate = selected;
+  } else if (cashDate) {
+    selected = cashDate;
+    cashDate = null;
+  }
+  range = page() === "investments" ? "All time" : cashRange;
   $("#search").value = "";
   $("#kind").selectedIndex = 0;
   filters();
@@ -169,6 +206,7 @@ function categoryFields(detail) {
 
 function setType(type, item) {
   entryType = type;
+  $("#saveNew").hidden = !editing || type !== "Investment";
   activate("#types", type);
   const categories = Object.keys(ledger.categories[type]);
   if (type === "Expense") categories.push(cardPayment);
@@ -184,7 +222,8 @@ function openEntry(item) {
   $("#editor h2").textContent = item ? "Edit entry" : "Add entry";
   $("#save").textContent = item ? "Save changes" : "Save entry";
   $("#delete").hidden = !item;
-  $("#entryDate").value = item?.date || selected;
+  const defaultDate = range === "All time" ? isoDate(new Date()) : selected;
+  setDate($("#entryDate"), item?.date || defaultDate);
   $("#amount").value = item ? item.amount / 100 : "";
   $("#description").value = item?.description || "";
   resetNotice();
@@ -206,7 +245,7 @@ function readEntry() {
   const type = isBill ? "Settlement" : entryType;
   const method = viaCard ? "Credit card" : $("#method").value;
   return {
-    id: editing?.id || crypto.randomUUID(), date: $("#entryDate").value,
+    date: reverseDate($("#entryDate").value),
     amount: Math.round($("#amount").valueAsNumber * 100),
     type, category: viaCard && !isBill ? $("#card").value : $("#category").value,
     detail: $("#detail").value, method: type === "Expense" ? method : "",
@@ -217,12 +256,15 @@ function readEntry() {
 async function persist(payload) {
   if (saving) return;
   saving = true;
-  $("#save").disabled = $("#delete").disabled = true;
+  $("#save").disabled = $("#saveNew").disabled = $("#delete").disabled = true;
   try {
     ledger = await api(payload);
     if (payload.entry) {
       selected = payload.entry.date;
-      if (page() === "investments" && payload.entry.type !== "Investment") location.hash = "transactions";
+      if (page() === "investments" && payload.entry.type !== "Investment") {
+        cashDate = selected;
+        location.hash = "transactions";
+      }
       $("#kind").selectedIndex = 0;
       $("#search").value = "";
       filters();
@@ -237,13 +279,16 @@ async function persist(payload) {
     showError("#formError", error.message || "Unable to save. Check that the server is running.");
   } finally {
     saving = false;
-    $("#save").disabled = $("#delete").disabled = false;
+    $("#save").disabled = $("#saveNew").disabled = $("#delete").disabled = false;
   }
 }
 
 function submit(event) {
   event.preventDefault();
   const entry = readEntry();
+  const update = editing && event.submitter !== $("#saveNew");
+  if (update) entry.id = editing.id;
+  const payload = {action: update ? "update" : "create", entry};
   const duplicate = ledger.entries.find(row => entry.id !== row.id &&
     ["date", "amount", "category", "detail", "type"].every(key => row[key] === entry[key]) &&
     [entry.method, row.method].includes("Credit card"));
@@ -254,10 +299,10 @@ function submit(event) {
       (${money(entry.amount)}, ${duplicate.method}). Open it to update the payment method.
       <div><button type="button">Open existing</button><button type="button">Save as separate purchase</button></div>`;
     warning.querySelector("button").onclick = () => openEntry(duplicate);
-    warning.querySelector("button:last-child").onclick = () => persist({action:"save", entry});
+    warning.querySelector("button:last-child").onclick = () => persist(payload);
     return;
   }
-  persist({action:"save", entry});
+  persist(payload);
 }
 
 function tooltip(event) {
@@ -297,22 +342,23 @@ for (const button of $$("#types button")) button.onclick = () => {
 for (const button of $$("[data-close]")) button.onclick = () => button.closest("dialog").close();
 for (const button of $$("#range button")) button.onclick = () => {
   range = button.textContent;
+  if (page() !== "investments") cashRange = range;
   render();
 };
 $("#prev").onclick = () => { selected = shift(-1); render(); };
 $("#next").onclick = () => { selected = shift(1); render(); };
 $("#pick").onclick = () => {
-  $("#datePick").value = selected;
+  setDate($("#datePick"), selected);
   $("#calendar").showModal();
 };
 $("#choose").onsubmit = event => {
   event.preventDefault();
-  selected = $("#datePick").value;
+  selected = reverseDate($("#datePick").value);
   $("#calendar").close();
   render();
 };
 $("#today").onclick = () => {
-  $("#datePick").value = isoDate(new Date());
+  setDate($("#datePick"), isoDate(new Date()));
   $("#choose").requestSubmit();
 };
 document.addEventListener("click", event => {

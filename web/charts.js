@@ -10,11 +10,12 @@ const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 function totals(rows) {
   const values = kinds.map(kind => sum(ofType(rows, kind)));
-  return [values[0] - values[1] - values[2], ...values];
+  const [income, expenses] = values;
+  return [income - expenses, ...values];
 }
 
 function sparkline(rows, range, days, index) {
-  if (!rows.length || range === "Day") return "";
+  if (!rows.length || range === "Day" || range === "All time") return "";
   const points = Array(range === "Month" ? Math.ceil(days / 3) : 12).fill(0);
   for (const row of rows) {
     const bucket = range === "Month" ? Math.floor((Number(row.date.slice(8)) - 1) / 3)
@@ -35,12 +36,13 @@ function sparkline(rows, range, days, index) {
     <path fill="url(#${id})" d="${d} L100 44 H0 Z"/><path fill="none" stroke="currentColor" stroke-width="2" d="${d}"/></svg>`;
 }
 
-export function summary(rows, prior, range, days, investments) {
+export function summary(rows, prior, range, days, investmentCategories) {
   const values = totals(rows);
   const previous = totals(prior);
   const labels = ["Available balance", "Total income", "Total expenses", "Investments"];
   const icons = ["Wallet", "ArrowDownLeft", "ArrowUpRight", "TrendingUp"];
-  const cards = investments ? ["Share", "Land", "Business", "Others"] : labels;
+  const investments = Boolean(investmentCategories);
+  const cards = investmentCategories || labels;
   $("#summary").innerHTML = cards.map((title, i) => {
     const matches = item => investments ? item.category === title : item.type === kinds[i - 1];
     const items = rows.filter(matches);
@@ -51,7 +53,7 @@ export function summary(rows, prior, range, days, investments) {
     const good = (change > 0) !== (!investments && i === 2);
     let caption = before ? `<b class="${good ? "positive" : "negative"}">${change ? direction : ""} ${Math.abs(change).toFixed(1)}%</b> vs last ${range.toLowerCase()}` :
       `${items.length} ${items.length === 1 ? "entry" : "entries"}`;
-    if (!i && !investments) caption = "After expenses & investments";
+    if (!i && !investments) caption = "Income minus expenses";
     const label = investments ? ["ChartNoAxesCombined", "House", "BriefcaseBusiness", "Coins"][i] : icons[i];
     return `<article class="metric m${i}">
       <div class="metric-title"><span class="symbol">${icon(label)}</span>${title}</div>
@@ -95,16 +97,18 @@ function tick(value) {
   return +amount.toFixed(2);
 }
 
-export function bars(rows, range, days, month, investments) {
-  const series = investments ? ["Investment"] : range === "Day" ? kinds : kinds.slice(0, 2);
-  const groups = buckets(range, days, months[month]);
+export function bars(rows, range, days, month, investmentCategories) {
+  const series = investmentCategories ? ["Investment"] : ["Income", "Expense"];
+  const groups = range === "All time"
+    ? investmentCategories.map(label => ({label, match: row => row.category === label}))
+    : buckets(range, days, months[month]);
   const data = groups.map(({label, match}) => ({
     label, amounts: series.map(type => sum(ofType(rows.filter(match), type)))
   })).filter(item => range !== "Day" || series.includes(item.label));
   const max = Math.max(...data.flatMap(item => item.amounts));
   const scale = 10 ** Math.floor(Math.log10((max || 1000000) / 4));
   const step = Math.max(1, Math.ceil(max / (4 * scale)) * scale || scale);
-  $(".flow h2").textContent = investments ? "Investment activity" : "Cash flow";
+  $(".flow h2").textContent = investmentCategories ? "Investment activity" : "Cash flow";
   $("#series").innerHTML = series.map(type => `<span><i class="dot ${type}"></i>${type}</span>`).join("");
   const grid = Array.from({length: 5}, (_, i) =>
     `<div class="gridline" style="bottom:${i * 25}%"><span>${tick(step * i)}</span></div>`).join("");

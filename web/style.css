@@ -125,6 +125,14 @@ form .section-head button{width:30px;height:30px;background:#f1f5f3;border-radiu
 input,select{border-radius:10px;border:1px solid #d5ded9;padding:11px 12px;font-size:.93rem;background:white;width:100%;min-width:0;font-weight:450}
 select{cursor:pointer}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.date-field{position:relative;display:grid;gap:6px;min-width:0}
+.date-field>input{padding-right:38px}
+.calendar-icon{position:absolute;right:2px;bottom:2px;height:39px;width:36px;place-items:center;color:var(--green)}
+.calendar-icon input{position:absolute;inset:0;height:100%;opacity:0;padding:0}
+.calendar-icon input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.calendar-icon:focus-within{outline:2px solid var(--green);border-radius:8px}
+#saveNew{color:var(--green);font-size:.9rem;padding:9px;background:var(--mint);border-radius:9px}
+#range button{white-space:nowrap}
 #types button{flex:1;padding:0 6px}
 #count,form small{font-size:.8rem;color:var(--muted);font-weight:450}
 #count{float:right}
@@ -182,6 +190,10 @@ select{cursor:pointer}
   #insight{padding:13px}
 }
 @media(max-width:570px){
+  .controls:has(#allTime:not([hidden])){flex-wrap:wrap}
+  .controls:has(#allTime:not([hidden])) #range{flex-basis:100%}
+  .controls:has(#allTime:not([hidden])) .date-nav{width:100%;justify-content:space-between}
+  .top:has(.active[href="#investments"]) #add{font-size:.8rem;gap:4px;padding:0 9px}
   .wrap{width:92%}
   nav a{flex-direction:column;gap:5px;font-size:.78rem;padding:9px 4px}
   .primary{padding:0 14px;min-height:40px;font-size:.87rem}
@@ -230,11 +242,13 @@ select{cursor:pointer}
   .actions{gap:13px}
   input,select{font-size:1rem;padding:10px 8px}
 }
+@media(max-width:420px){
+  .pair{grid-template-columns:1fr}
+}
 @media(max-width:380px){
   .metric-title .symbol{display:none}
   #pie{flex-direction:column;gap:16px}
   .legend{width:100%}
   #pick{min-width:92px}
   .segments button{padding:0 3px}
-  .pair{grid-template-columns:1fr}
 }

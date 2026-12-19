@@ -4,12 +4,18 @@ Track income, expenses and investments in Bangladeshi taka (৳). Each person ru
 
 ## Run on Windows 10 or 11, x64
 
+Sign in to GitHub with an account that can access the private repository. Open [Releases](https://github.com/alis-yankee/daily-budget-tracer/releases) and select **In-Ex-Tractor-Windows-x64.zip** under **Assets**. This package contains the app and its Python runtime.
+
 1. Use **Save as** to place the portable ZIP directly on D: or another non-C drive. Extract the whole folder there, for example to `D:\In-Ex-Tractor`. Avoid running the launcher from inside the ZIP because Windows can extract it into a temporary folder on C:.
 2. Open `Start.cmd`. The portable package includes Python. Keep the console window open while recording entries. The server normally opens a dedicated Edge or Chrome window. If needed, its address is `http://127.0.0.1:3000/`.
 3. Select **Add entry**, choose the date and complete the form. **Save entry** writes immediately to `data\ledger.sqlite3` inside the app folder. Wait for **Entry saved** before closing the app. Unsubmitted form fields are temporary.
 4. Press Ctrl+C in the console to stop the server. Run the same launcher next time. To back up the ledger, stop the server and copy `data\ledger.sqlite3` to a safe folder on a separate drive. To restore, keep a backup of any existing file, then put the saved copy back at that path with the server stopped.
 
 The Windows launcher refuses to start from C: and sets its temp folder under `data`. It requests a dedicated browser profile and cache under `data` when launching Edge or Chrome. Windows and your installed browser still control their own system files, crash reports and logs. Keep this folder on a private drive because the SQLite file contains readable financial records.
+
+### Update a previous installation
+
+Close the app and stop the server. Back up `data\ledger.sqlite3` before updating. Extract the new package into a fresh folder on D: and copy just your original `ledger.sqlite3` into its `data` folder, creating the folder if needed. Start the new copy and check **Investments → All time**. On a different person's PC, use the clean ZIP and let the app create an empty database.
 
 ### Starting from the source ZIP or a Git clone
 
@@ -22,9 +28,10 @@ The source package uses Python 3.10+ with SQLite and has no third-party Python d
 
 ## Using the tracker
 
-- Choose **Day**, **Month** or **Year** and click the displayed date to select any date in the period. The arrows move one period. The dashboard and transactions follow the same selection. New entries default to the selected date.
-- Available balance for the selected period equals income minus expenses minus investments. The ratio uses just expenses divided by income. Comparison percentages use the preceding period. Hover over chart bars or category labels for exact amounts. Use the three-dot menu to change the breakdown.
-- Select a transaction to edit or delete it. **Transactions** includes search, type and category filters. **Investments** shows shares, land, business and other investments separately.
+- Choose **Day**, **Month** or **Year** and click the displayed date to select any date in the period. The arrows move one period. The dashboard and transactions follow the same selection. Type dates in **DD-MM-YYYY** format, such as **09-01-2026**, or use the calendar icon. New entries default to the selected date in a period view and to today in **All time**.
+- Available balance for the selected period equals **income minus expenses**. Investments have their own total and are excluded from cash flow and the spending ratio. The ratio uses just expenses divided by income. Comparison percentages use the preceding period. Hover over chart bars or category labels for exact amounts. Use the three-dot menu to change the breakdown.
+- Select a transaction to edit or delete it. **Transactions** includes search, type and category filters. **Investments** opens in **All time** and shows cumulative contributions by category. Choose a shorter period to see only entries from that period. Search and category filters narrow the history list.
+- Use **Add investment** to record each purchase. Clicking a row opens that entry. **Save changes** updates it. **Save as a new investment** adds a separate entry and keeps the original.
 - To record a ChatGPT purchase, choose **Expense → Learning → ChatGPT** and **Credit card**. Alternatively use **Expense → Card Payment → Learning → ChatGPT**. Both paths store one purchase with Learning as its category. You can find it with either filter. If the date, amount, category and subcategory match a purchase and either payment method is credit card, the app asks whether to open it or record a distinct purchase.
 - For a credit card bill that covers purchases already entered, choose **Card Payment → Pay a card bill**. This settlement is listed separately and excluded from expenses and balance. Record each underlying purchase on its actual date.
 - Every entry accepts a description of up to 100 characters.
@@ -41,29 +48,9 @@ The source package uses Python 3.10+ with SQLite and has no third-party Python d
 | [server.py](server.py) | Local server, entry validation and SQLite storage |
 | [Start.cmd](Start.cmd) | Windows launcher |
 
-## Upload after review
+## Sharing a trial
 
-To publish the code to your existing GitHub repository, open PowerShell with Git available. If you used the downloaded folder, first clone the repository to a separate folder and copy only the source into that checkout. Adjust the example D: path to match your extraction folder.
-
-```powershell
-Set-Location D:\
-git clone https://github.com/alis-yankee/daily-budget-tracer.git
-Set-Location D:\daily-budget-tracer
-$sourceFolder = 'D:\In-Ex-Tractor'
-Copy-Item "$sourceFolder\web" -Destination . -Recurse -Force
-Copy-Item "$sourceFolder\server.py","$sourceFolder\Start.cmd","$sourceFolder\README.md","$sourceFolder\.gitignore" -Destination . -Force
-```
-
-If working directly in the prepared Git checkout, start here. Review the staged list before committing. Only the source files, local assets and documentation should appear.
-
-```powershell
-git add .gitignore README.md Start.cmd server.py web
-git diff --cached --name-only
-git commit -m "Build In-Ex Tractor for local personal finance tracking"
-git push origin main
-```
-
-The repository is private. Invite collaborators through GitHub **Settings → Collaborators**, or choose public visibility under **Settings → General → Danger Zone** if you want everyone to see the repository and its history. People with access can use **Code → Download ZIP** and follow the source setup above. You can also attach the clean portable ZIP to a GitHub Release for Windows users. Never bundle a folder containing your personal `data` directory. Git ignores `data` and `runtime`.
+The owner can invite another GitHub account under **Settings → Collaborators**. For a trial without repository access, share a fresh Windows ZIP from Releases. Keep the local `data` folder private. Git ignores `data` and `runtime`.
 
 ## Included assets
 
