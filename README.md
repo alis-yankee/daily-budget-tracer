@@ -4,7 +4,7 @@ Track income, expenses and investments in Bangladeshi taka (৳). Each person ru
 
 ## Run on Windows 10 or 11, x64
 
-Sign in to GitHub with an account that can access the private repository. Open [Releases](https://github.com/alis-yankee/daily-budget-tracer/releases) and select **In-Ex-Tractor-Windows-x64.zip** under **Assets**. This package contains the app and its Python runtime.
+Sign in to GitHub with an account that can access the private repository. Download the [Windows x64 ZIP](https://github.com/alis-yankee/daily-budget-tracer/archive/refs/tags/v0.2.0-windows-x64.zip). You can also select the **v0.2.0-windows-x64** tag on GitHub and choose **Code → Download ZIP**. This package contains the app and its Python runtime.
 
 1. Use **Save as** to place the portable ZIP directly on D: or another non-C drive. Extract the whole folder there, for example to `D:\In-Ex-Tractor`. Avoid running the launcher from inside the ZIP because Windows can extract it into a temporary folder on C:.
 2. Open `Start.cmd`. The portable package includes Python. Keep the console window open while recording entries. The server normally opens a dedicated Edge or Chrome window. If needed, its address is `http://127.0.0.1:3000/`.
@@ -50,7 +50,7 @@ The source package uses Python 3.10+ with SQLite and has no third-party Python d
 
 ## Sharing a trial
 
-The owner can invite another GitHub account under **Settings → Collaborators**. For a trial without repository access, share a fresh Windows ZIP from Releases. Keep the local `data` folder private. Git ignores `data` and `runtime`.
+The owner can invite another GitHub account under **Settings → Collaborators**. For a trial without repository access, share a fresh Windows ZIP from the link above. Keep the local `data` folder private. Git ignores `data` and `runtime`.
 
 ## Included assets
 
