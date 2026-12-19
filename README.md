@@ -4,10 +4,10 @@ Track income, expenses and investments in Bangladeshi taka (৳). Each person ru
 
 ## Run on Windows 10 or 11, x64
 
-Sign in to GitHub with an account that can access the private repository. Download the [Windows x64 ZIP](https://github.com/alis-yankee/daily-budget-tracer/archive/refs/tags/v0.2.0-windows-x64.zip). You can also select the **v0.2.0-windows-x64** tag on GitHub and choose **Code → Download ZIP**. This package contains the app and its Python runtime.
+[Download the Windows x64 ZIP](https://github.com/alis-yankee/daily-budget-tracer/archive/refs/heads/main.zip) or use **Code → Download ZIP** on the public repository's main branch. The ZIP includes Python in the `runtime` folder. The app creates `data` on first launch.
 
 1. Use **Save as** to place the portable ZIP directly on D: or another non-C drive. Extract the whole folder there, for example to `D:\In-Ex-Tractor`. Avoid running the launcher from inside the ZIP because Windows can extract it into a temporary folder on C:.
-2. Open `Start.cmd`. The portable package includes Python. Keep the console window open while recording entries. The server normally opens a dedicated Edge or Chrome window. If needed, its address is `http://127.0.0.1:3000/`.
+2. Open the extracted folder that contains `runtime`, `web` and `server.py`. Double-click `Start.cmd` there. Keep the console window open while recording entries. The server normally opens a dedicated Edge or Chrome window. If needed, its address is `http://127.0.0.1:3000/`.
 3. Select **Add entry**, choose the date and complete the form. **Save entry** writes immediately to `data\ledger.sqlite3` inside the app folder. Wait for **Entry saved** before closing the app. Unsubmitted form fields are temporary.
 4. Press Ctrl+C in the console to stop the server. Run the same launcher next time. To back up the ledger, stop the server and copy `data\ledger.sqlite3` to a safe folder on a separate drive. To restore, keep a backup of any existing file, then put the saved copy back at that path with the server stopped.
 
@@ -17,11 +17,10 @@ The Windows launcher refuses to start from C: and sets its temp folder under `da
 
 Close the app and stop the server. Back up `data\ledger.sqlite3` before updating. Extract the new package into a fresh folder on D: and copy just your original `ledger.sqlite3` into its `data` folder, creating the folder if needed. Start the new copy and check **Investments → All time**. On a different person's PC, use the clean ZIP and let the app create an empty database.
 
-### Starting from the source ZIP or a Git clone
+### Other startup options
 
 The source package uses Python 3.10+ with SQLite and has no third-party Python dependencies.
 
-- For the Windows launcher, extract the official [Python 3.14.3 Windows embeddable package for x64](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) into `runtime` alongside `server.py`. Check that `runtime\python.exe` exists. The portable ZIP already includes it.
 - On Linux or macOS, run `python3 -B server.py --open` from the extracted folder.
 - If port 3000 is busy, run `runtime\python.exe -B server.py --port 3010 --open` in Windows Command Prompt or use `python3 -B server.py --port 3010 --open` on Linux or macOS.
 - The normal server listens on the local computer only. The `--preview` flag is for an isolated cloud demo. It listens on all interfaces and uses a separate preview database.
@@ -50,7 +49,7 @@ The source package uses Python 3.10+ with SQLite and has no third-party Python d
 
 ## Sharing a trial
 
-The owner can invite another GitHub account under **Settings → Collaborators**. For a trial without repository access, share a fresh Windows ZIP from the link above. Keep the local `data` folder private. Git ignores `data` and `runtime`.
+Share the public ZIP link above. Keep your local `data` folder private. It can contain personal transactions and a browser profile. Git excludes it from commits.
 
 ## Included assets
 

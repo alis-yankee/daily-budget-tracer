@@ -7,7 +7,8 @@ if /I "%~d0"=="C:" (
 )
 cd /d "%~dp0"
 if not exist "runtime\python.exe" (
-  echo Place the Windows embeddable Python package in runtime as described in README.md.
+  echo Missing runtime\python.exe. Extract the whole ZIP into a new folder.
+  echo Download it from https://github.com/alis-yankee/daily-budget-tracer/archive/refs/heads/main.zip
   pause
   exit /b 1
 )
