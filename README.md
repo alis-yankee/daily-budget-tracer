@@ -1,6 +1,9 @@
 # In-Ex Tractor
+My First Project
 
-Track income, expenses and investments in Bangladeshi taka (৳). Each person runs a separate copy on their own computer. No account or internet connection is required to use a complete local installation.
+**I took the liberty to use codex and customize it according to my needs just to keep it as simple as possible**
+
+Track income, expenses and investments in Bangladeshi taka (BDT) (৳). Each person runs a separate copy on their own computer. No account or internet connection is required to use a complete local installation.
 
 ## Run on Windows 10 or 11, x64
 
