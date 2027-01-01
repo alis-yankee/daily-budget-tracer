@@ -14,7 +14,7 @@
     "Personal Care": [],
     "Others": []
   },
-  "Income": {"Salary": [], "Business Profit": [], "Honoriums": [], "Misc": []},
+  "Income": {"Salary": [], "Business Profit": [], "Honorariums": [], "Misc": []},
   "Investment": {"Share": [], "Land": [], "Business": [], "Others": []},
   "Settlement": {"Card Payment": []}
 }
