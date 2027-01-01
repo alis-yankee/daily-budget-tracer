@@ -18,7 +18,10 @@ The Windows launcher refuses to start from C: and sets its temp folder under `da
 
 ### Update a previous installation
 
-Close the app and stop the server. Back up `data\ledger.sqlite3` before updating. Extract the new package into a fresh folder on D: and copy just your original `ledger.sqlite3` into its `data` folder, creating the folder if needed. Start the new copy and check **Investments → All time**. On a different person's PC, use the clean ZIP and let the app create an empty database.
+1. Close the app and stop the server with Ctrl+C. Back up `data\ledger.sqlite3` and `web\categories.json` on D:.
+2. Extract the latest ZIP to a separate folder. For the balance carryover update, copy `server.py` into your existing app folder beside `Start.cmd`.
+3. Copy `app.js`, `charts.js`, `index.html`, `ledger.js` and `style.css` from the extracted `web` folder into your existing `web` folder. Replace matching files. This adds `ledger.js` and preserves your existing categories and local database.
+4. Restart your usual launcher. Check the opening balance and **Investments → All time**. On a different person's PC, use the clean ZIP and let the app create an empty database.
 
 ### Other startup options
 
@@ -31,9 +34,11 @@ The source package uses Python 3.10+ with SQLite and has no third-party Python d
 ## Using the tracker
 
 - Choose **Day**, **Month** or **Year** and click the displayed date to select any date in the period. The arrows move one period. The dashboard and transactions follow the same selection. Type dates in **DD-MM-YYYY** format, such as **09-01-2026**, or use the calendar icon. New entries default to the selected date in a period view and to today in **All time**.
-- Available balance for the selected period equals **income minus expenses**. Investments have their own total and are excluded from cash flow and the spending ratio. The ratio uses just expenses divided by income. Comparison percentages use the preceding period. Hover over chart bars or category labels for exact amounts. Use the three-dot menu to change the breakdown.
+- **Available balance** carries forward all prior cash movements, including deficits. December’s closing balance becomes January’s opening balance. Add the selected period’s income, subtract expenses and investments funded from cash, and include any manual corrections. The spending ratio still uses expenses divided by income.
+- Click **Opening** on the balance card to enter the correct starting amount for the selected day, month or year. The app records the difference on the first day of that period. Earlier edits still flow through. **Use carryover** removes the correction for that date. For a correction inside a month, select its day or open the adjustment in Transactions.
 - Select a transaction to edit or delete it. **Transactions** includes search, type and category filters. **Investments** opens in **All time** and shows cumulative contributions by category. Choose a shorter period to see only entries from that period. Search and category filters narrow the history list.
-- Use **Add investment** to record each purchase. Clicking a row opens that entry. **Save changes** updates it. **Save as a new investment** adds a separate entry and keeps the original.
+- Under **Add investment**, choose the asset category and its source. **Initial investment** records a holding without changing cash. Older records default to this source. **Investment from balance** is the default for new purchases and deducts cash once on the entry date. Both count toward **Investments · All time** on Overview and the Investments page. The Overview card also shows the amount added during the selected period.
+- To reclassify a past purchase, click its row, choose its source and click **Save changes**. **Save as a new investment** creates another entry. If you already recorded the same purchase as an expense, edit that expense into an investment to avoid a second deduction.
 - To record a ChatGPT purchase, choose **Expense → Learning → ChatGPT** and **Credit card**. Alternatively use **Expense → Card Payment → Learning → ChatGPT**. Both paths store one purchase with Learning as its category. You can find it with either filter. If the date, amount, category and subcategory match a purchase and either payment method is credit card, the app asks whether to open it or record a distinct purchase.
 - For a credit card bill that covers purchases already entered, choose **Card Payment → Pay a card bill**. This settlement is listed separately and excluded from expenses and balance. Record each underlying purchase on its actual date.
 - Every entry accepts a description of up to 100 characters.
@@ -46,6 +51,7 @@ The source package uses Python 3.10+ with SQLite and has no third-party Python d
 | [web/index.html](web/index.html) | Dashboard, navigation and forms |
 | [web/style.css](web/style.css) | Colors, typography and mobile layout |
 | [web/app.js](web/app.js) | Date selection, filters, forms and credit card checks |
+| [web/ledger.js](web/ledger.js) | Edit `cashChange` for the effect of each entry and `balanceFor` for carryover and opening corrections |
 | [web/charts.js](web/charts.js) | Totals, chart calculations and savings quotes |
 | [server.py](server.py) | Local server, entry validation and SQLite storage |
 | [Start.cmd](Start.cmd) | Windows launcher |

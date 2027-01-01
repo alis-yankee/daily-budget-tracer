@@ -52,6 +52,13 @@ h1{font-size:clamp(1.65rem,2.5vw,2rem);letter-spacing:-1.2px;font-weight:730}
 .m0{color:white;background:#105746 url(valley.svg) center/100% 100%;border-color:transparent;background-clip:border-box;background-origin:border-box}
 .m0 .metric-title{color:#fff}
 .m0 .caption{color:#d5ede4;font-size:.77rem}
+#opening{color:inherit;gap:6px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+#opening .icon{width:14px;height:14px}
+#opening:hover{color:white;text-decoration:underline}
+#carryInfo{line-height:1.55}
+#balanceForm .actions{justify-content:space-between}
+.m3 .caption{white-space:normal;overflow-wrap:anywhere}
+.Adjustment{--accent:#186754;--tint:#edf4f1}
 .m0 .symbol{background:#ffffff20;color:white}
 .m1,.Income{--accent:#168863;--tint:#e0f6eb;--series:var(--income)}
 .m2,.Expense{--accent:#eb7449;--tint:#ffede5;--series:var(--expense)}

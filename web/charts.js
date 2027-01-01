@@ -1,18 +1,12 @@
+import { sum, ofType } from "./ledger.js";
+
 export const icon = name => `<svg class="icon" aria-hidden="true"><use href="icons.svg#${name}"/></svg>`;
 export const money = value => (value < 0 ? "−" : "") + "৳" +
   (Math.abs(value) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
-export const sum = rows => rows.reduce((total, row) => total + row.amount, 0);
-export const ofType = (rows, kind) => rows.filter(row => row.type === kind);
 const $ = selector => document.querySelector(selector);
 const colors = ["#319c80", "#ff966b", "#f6c25d", "#9186dd", "#6ca8df", "#acbabb"];
 const kinds = ["Income", "Expense", "Investment"];
 const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-
-function totals(rows) {
-  const values = kinds.map(kind => sum(ofType(rows, kind)));
-  const [income, expenses] = values;
-  return [income - expenses, ...values];
-}
 
 function sparkline(rows, range, days, index) {
   if (!rows.length || range === "Day" || range === "All time") return "";
@@ -36,33 +30,34 @@ function sparkline(rows, range, days, index) {
     <path fill="url(#${id})" d="${d} L100 44 H0 Z"/><path fill="none" stroke="currentColor" stroke-width="2" d="${d}"/></svg>`;
 }
 
-export function summary(rows, prior, range, days, investmentCategories) {
-  const values = totals(rows);
-  const previous = totals(prior);
-  const labels = ["Available balance", "Total income", "Total expenses", "Investments"];
+export function summary(rows, prior, range, days, investmentCategories, balance, totalInvested) {
+  const labels = ["Available balance", "Total income", "Total expenses", "Investments · All time"];
   const icons = ["Wallet", "ArrowDownLeft", "ArrowUpRight", "TrendingUp"];
   const investments = Boolean(investmentCategories);
   const cards = investmentCategories || labels;
   $("#summary").innerHTML = cards.map((title, i) => {
     const matches = item => investments ? item.category === title : item.type === kinds[i - 1];
     const items = rows.filter(matches);
-    const amount = investments ? sum(items) : values[i];
-    const before = investments ? sum(prior.filter(matches)) : previous[i];
+    const isBalance = !investments && i === 0;
+    const isPortfolio = !investments && i === 3;
+    const amount = isBalance ? balance.closing : isPortfolio ? totalInvested : sum(items);
+    const before = sum(prior.filter(matches));
     const change = before ? (amount - before) * 100 / Math.abs(before) : 0;
     const direction = change > 0 ? "↑" : "↓";
     const good = (change > 0) !== (!investments && i === 2);
     let caption = before ? `<b class="${good ? "positive" : "negative"}">${change ? direction : ""} ${Math.abs(change).toFixed(1)}%</b> vs last ${range.toLowerCase()}` :
       `${items.length} ${items.length === 1 ? "entry" : "entries"}`;
-    if (!i && !investments) caption = "Income minus expenses";
+    if (isBalance) caption = `<button id="opening" aria-label="Edit opening balance">Opening ${money(balance.opening)} ${icon("Pencil")}</button>`;
+    if (isPortfolio) caption = `${money(sum(items))} this ${range.toLowerCase()}`;
     const label = investments ? ["ChartNoAxesCombined", "House", "BriefcaseBusiness", "Coins"][i] : icons[i];
     return `<article class="metric m${i}">
       <div class="metric-title"><span class="symbol">${icon(label)}</span>${title}</div>
       <strong class="${money(amount).length > 11 ? "long" : ""}">${money(amount)}</strong>
       <div class="caption ${Math.abs(change) >= 100 ? "wide" : ""}">${caption}</div>
-      ${i ? sparkline(items, range, days, i) : ""}
+      ${i && !isPortfolio ? sparkline(items, range, days, i) : ""}
     </article>`;
   }).join("");
-  insight(values[1], values[2]);
+  if (!investments) insight(sum(ofType(rows, "Income")), sum(ofType(rows, "Expense")));
 }
 
 function insight(income, expenses) {

@@ -45,11 +45,23 @@ def validate(entry):
         raise ValueError("Invalid entry ID.")
     if date.fromisoformat(entry["date"]).isoformat() != entry["date"]:
         raise ValueError("Invalid date.")
-    if type(entry["amount"]) is not int or not 0 < entry["amount"] <= 999999999999:
+    kind = entry["type"]
+    amount = entry["amount"]
+    if type(amount) is not int or not 0 < abs(amount) <= 999999999999:
         raise ValueError("Check the amount.")
     if len(entry["description"]) > 100:
         raise ValueError("Limit the description to 100 characters.")
-    kind = entry["type"]
+    if kind == "Adjustment":
+        if entry["category"] != "Opening balance" or entry["method"] or entry["detail"]:
+            raise ValueError("Invalid opening balance adjustment.")
+        return
+    if amount < 0:
+        raise ValueError("Check the amount.")
+    if kind == "Investment":
+        if entry.get("funding", "initial") not in ("initial", "balance"):
+            raise ValueError("Invalid investment source.")
+    elif "funding" in entry:
+        raise ValueError("Only investments have a funding source.")
     choices = CATEGORIES[kind][entry["category"]]
     if entry["detail"] not in (choices or [""]):
         raise ValueError("Choose a valid subcategory.")
@@ -66,19 +78,27 @@ def change(db, request):
         return False
     if request["action"] == "delete":
         db.execute("DELETE FROM entries WHERE id = ?", (request["id"],))
-    elif request["action"] == "create":
+    elif request["action"] in ("create", "update"):
         entry = request["entry"]
-        entry["id"] = str(uuid4())
+        creating = request["action"] == "create"
+        if creating:
+            entry["id"] = str(uuid4())
         validate(entry)
-        db.execute("INSERT INTO entries (id, body) VALUES (?, ?)",
-                   (entry["id"], json.dumps(entry)))
-    elif request["action"] == "update":
-        entry = request["entry"]
-        validate(entry)
-        updated = db.execute("UPDATE entries SET body = ? WHERE id = ?",
-                             (json.dumps(entry), entry["id"]))
-        if not updated.rowcount:
-            return False
+        if entry["type"] == "Adjustment":
+            existing = db.execute("""SELECT id FROM entries
+                WHERE json_extract(body, '$.type') = 'Adjustment'
+                AND json_extract(body, '$.date') = ? AND id != ?""",
+                (entry["date"], entry["id"])).fetchone()
+            if existing:
+                raise ValueError("Only one adjustment is allowed per date.")
+        if creating:
+            db.execute("INSERT INTO entries (id, body) VALUES (?, ?)",
+                       (entry["id"], json.dumps(entry)))
+        else:
+            updated = db.execute("UPDATE entries SET body = ? WHERE id = ?",
+                                 (json.dumps(entry), entry["id"]))
+            if not updated.rowcount:
+                return False
     else:
         raise ValueError("Unknown action.")
     db.execute("UPDATE ledger SET revision = revision + 1")

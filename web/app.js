@@ -1,10 +1,11 @@
-import { bars, pie, summary, icon, money, ofType } from "./charts.js";
+import { bars, pie, summary, icon, money } from "./charts.js";
+import { balanceFor, investmentSource, ofType, periodPrefix, sum } from "./ledger.js";
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const cardPayment = "Card Payment";
 const settlement = "Pay a card bill";
-const types = ["Income", "Expense", "Investment", "Settlement"];
+const types = ["Income", "Expense", "Investment", "Settlement", "Adjustment"];
 const pad = number => String(number).padStart(2, "0");
 const isoDate = date => [date.getFullYear(), pad(date.getMonth()+1), pad(date.getDate())].join("-");
 const localDate = value => new Date(value + "T12:00:00");
@@ -85,7 +86,7 @@ function shift(delta) {
 }
 
 function getRows(value) {
-  const prefix = value.slice(0, {"All time":0, Year:4, Month:7, Day:10}[range]);
+  const prefix = periodPrefix(value, range);
   return ledger.entries.filter(item => item.date.startsWith(prefix))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -121,11 +122,19 @@ function render() {
   $("#storage").textContent = ledger.preview ? "Preview with sample data · Saved separately from your local ledger" :
     "Saved locally · data/ledger.sqlite3";
   $("#list-title").textContent = overview ? "Recent transactions" : investments ? "Investment history" : "All transactions";
+  const allInvestments = ofType(ledger.entries, "Investment");
   const scoped = items => investments ? ofType(items, "Investment") : items;
   const categories = investments ? Object.keys(ledger.categories.Investment) : null;
-  summary(scoped(rows), scoped(prior), range, days, categories);
+  const balance = investments ? null : balanceFor(ledger.entries, selected, range);
+  summary(scoped(rows), scoped(prior), range, days, categories, balance, sum(allInvestments));
+  if (balance) $("#opening").onclick = () => openBalance(balance);
   bars(rows, range, days, date.getMonth(), categories);
-  pie(rows, investments ? "Investment" : breakdown);
+  if (!investments && breakdown === "Investment") {
+    pie(allInvestments, "Investment");
+    $("#break-title").textContent = "Investments · All time";
+  } else {
+    pie(rows, investments ? "Investment" : breakdown);
+  }
   showRows();
 }
 
@@ -147,16 +156,18 @@ function showRows() {
     const matches = category === "All categories" || item.category === category ||
       (category === cardPayment && item.method === "Credit card");
     return matches && (kind === "All types" || item.type === kind) &&
-      [item.description, item.category, item.detail, item.method, item.date, reverseDate(item.date), item.type]
+      [item.description, item.category, item.detail, item.method, item.date, reverseDate(item.date), item.type,
+        item.type === "Investment" ? investmentSource(item) : ""]
         .join(" ").toLowerCase().includes(query);
   });
   const list = rows.map(item => {
     const {type, amount, date, detail, method, description} = item;
     const symbol = symbols[item.category] || (type === "Investment" ? "Coins" : "ReceiptText");
-    const sign = type === "Income" ? "+" : type === "Expense" ? "−" : "";
+    const source = type === "Investment" ? investmentSource(item) : "";
+    const sign = type === "Income" || (type === "Adjustment" && amount > 0) ? "+" : type === "Expense" ? "−" : "";
     return `<button class="row" data-id="${item.id}">
       <span class="item"><span class="symbol ${type}">${icon(symbol)}</span><span>${item.category}
-      <small>${escapeText(description) || detail || type}</small></span></span>
+      <small>${[source, escapeText(description) || detail].filter(Boolean).join(" · ") || type}</small></span></span>
       <span class="row-date">${reverseDate(date)}</span>
       <span class="method">${[detail,method].filter(Boolean).join(" · ") || (type === "Settlement" ? "Excluded from expenses" : "—")}</span>
       <span class="badge ${type}">${type}</span><strong class="${type}">${sign}${money(amount)}</strong>
@@ -168,7 +179,7 @@ function showRows() {
 function filters() {
   const kind = page() === "investments" ? "Investment" : $("#kind").value;
   const groups = types.includes(kind) ? [kind] : types;
-  const items = groups.flatMap(type => Object.keys(ledger.categories[type]));
+  const items = groups.flatMap(type => type === "Adjustment" ? ["Opening balance"] : Object.keys(ledger.categories[type]));
   if (kind === "Expense") items.push(cardPayment);
   options("#categoryFilter", ["All categories", ...new Set(items)]);
 }
@@ -204,8 +215,19 @@ function categoryFields(detail) {
     "Counted once under " + category + ". You can also find it under Card Payment.";
 }
 
+function explainFunding() {
+  $("#fundingNote").textContent = $("#funding").value === "balance"
+    ? "Deducts this amount from available cash on the investment date."
+    : "Records an existing holding without deducting cash.";
+}
+
 function setType(type, item) {
   entryType = type;
+  $("#fundingLabel").hidden = type !== "Investment";
+  if (type === "Investment") {
+    $("#funding").value = editing?.type === "Investment" ? editing.funding ?? "initial" : "balance";
+    explainFunding();
+  }
   $("#saveNew").hidden = !editing || type !== "Investment";
   activate("#types", type);
   const categories = Object.keys(ledger.categories[type]);
@@ -217,6 +239,10 @@ function setType(type, item) {
 }
 
 function openEntry(item) {
+  if (item?.type === "Adjustment") {
+    openBalance(balanceFor(ledger.entries, item.date, "Day"));
+    return;
+  }
   editing = item;
   $("#entry").reset();
   $("#editor h2").textContent = item ? "Edit entry" : "Add entry";
@@ -248,18 +274,47 @@ function readEntry() {
     date: reverseDate($("#entryDate").value),
     amount: Math.round($("#amount").valueAsNumber * 100),
     type, category: viaCard && !isBill ? $("#card").value : $("#category").value,
+    ...(type === "Investment" ? {funding: $("#funding").value} : {}),
     detail: $("#detail").value, method: type === "Expense" ? method : "",
     description: $("#description").value.trim()
   };
 }
 
-async function persist(payload) {
+function openBalance({start, carried, correction, opening}) {
+  const dialog = $("#balanceDialog");
+  const input = $("#openingAmount");
+  $("#carryInfo").textContent = `Carried into ${reverseDate(start)}: ${money(carried)}`;
+  input.value = (opening / 100).toFixed(2);
+  showError("#balanceError");
+  $("#resetBalance").hidden = !correction;
+  $("#resetBalance").onclick = () => persist({action: "delete", id: correction.id}, dialog);
+  $("#balanceForm").onsubmit = event => {
+    event.preventDefault();
+    const amount = Math.round(input.valueAsNumber * 100) - carried;
+    if (!amount) {
+      if (correction) $("#resetBalance").click();
+      else dialog.close();
+      return;
+    }
+    const entry = {
+      date: start, type: "Adjustment", amount, category: "Opening balance",
+      detail: "", method: "", description: "Manual correction"
+    };
+    if (correction) entry.id = correction.id;
+    persist({action: correction ? "update" : "create", entry}, dialog);
+  };
+  dialog.showModal();
+  input.select();
+}
+
+async function persist(payload, dialog = $("#editor")) {
   if (saving) return;
   saving = true;
-  $("#save").disabled = $("#saveNew").disabled = $("#delete").disabled = true;
+  const controls = dialog.querySelectorAll("button");
+  controls.forEach(button => button.disabled = true);
   try {
     ledger = await api(payload);
-    if (payload.entry) {
+    if (payload.entry && dialog === $("#editor")) {
       selected = payload.entry.date;
       if (page() === "investments" && payload.entry.type !== "Investment") {
         cashDate = selected;
@@ -269,17 +324,18 @@ async function persist(payload) {
       $("#search").value = "";
       filters();
     }
-    $("#editor").close();
+    dialog.close();
     render();
     $("#toast").textContent = payload.entry ? "Entry saved" : "Entry deleted";
     $("#toast").hidden = false;
     clearTimeout(timer);
     timer = setTimeout(() => $("#toast").hidden = true, 2400);
   } catch (error) {
-    showError("#formError", error.message || "Unable to save. Check that the server is running.");
+    showError(dialog === $("#editor") ? "#formError" : "#balanceError",
+      error.message || "Unable to save. Check that the server is running.");
   } finally {
     saving = false;
-    $("#save").disabled = $("#saveNew").disabled = $("#delete").disabled = false;
+    controls.forEach(button => button.disabled = false);
   }
 }
 
@@ -330,6 +386,7 @@ $("#rows").onclick = event => {
 $("#add").onclick = () => openEntry();
 $("#entry").onsubmit = submit;
 $("#entry").oninput = resetNotice;
+$("#funding").onchange = explainFunding;
 $("#delete").onclick = () => {
   if (confirm("Delete this entry permanently?")) persist({action:"delete", id:editing.id});
 };
